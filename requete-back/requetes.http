@@ -1,0 +1,277 @@
+### ============================================================
+### 0. AUTHENTIFICATION — LOGIN
+### ============================================================
+### @name stocke la réponse pour réutiliser le token ailleurs.
+### ✅ Attendu : 200 OK, { token, email, roles, mustChangePassword }
+
+# @name loginEtudiant
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{etudiantUsername}}",
+  "password": "{{etudiantPassword}}"
+}
+
+###
+
+# @name loginScolarite
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{scolariteUsername}}",
+  "password": "{{agentPassword}}"
+}
+
+###
+
+# @name loginInfo
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{infoUsername}}",
+  "password": "{{agentPassword}}"
+}
+
+###
+
+# @name loginAdmin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{adminUsername}}",
+  "password": "{{agentPassword}}"
+}
+
+
+### ============================================================
+### 1. ME (vérifier le token)
+### ============================================================
+### ✅ Attendu : 200, infos utilisateur
+### ⚠️ Si mustChangePassword=true → 403 MUST_CHANGE_PASSWORD sur les autres routes
+
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{loginEtudiant.response.body.token}}
+
+
+### ============================================================
+### 2. CHANGER LE MOT DE PASSE (obligatoire au 1er login étudiant)
+### ============================================================
+### ✅ Attendu : 200 OK
+### ⚡ Après ça : re-login pour obtenir un nouveau token
+
+POST {{baseUrl}}/api/auth/change-password
+Authorization: Bearer {{loginEtudiant.response.body.token}}
+Content-Type: application/json
+
+{
+  "currentPassword": "{{etudiantPassword}}",
+  "newPassword": "etudiant2025"
+}
+
+
+### ============================================================
+### 3. RE-LOGIN avec le nouveau mot de passe
+### ============================================================
+### ✅ Attendu : 200 OK, mustChangePassword=false
+
+# @name loginEtudiantFinal
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{etudiantUsername}}",
+  "password": "etudiant2025"
+}
+
+
+### ============================================================
+### 4. CRÉER UNE REQUÊTE (étudiant authentifié)
+### ============================================================
+### ✅ Attendu : 201 Created
+
+POST {{baseUrl}}/api/requetes
+Authorization: Bearer {{loginEtudiantFinal.response.body.token}}
+Content-Type: application/json
+
+{
+  "typeDocumentId": {{typeDocReleve}},
+  "anneeAcademiqueId": {{annee20242025}},
+  "formationId": {{formationInitiale}},
+  "filiereId": {{filiereInfo}},
+  "niveauId": {{niveauL3}},
+  "semestreId": {{semestreS1}},
+  "motif": "Demande de relevé S1",
+  "commentaireEtudiant": "Merci"
+}
+
+
+### ============================================================
+### 5. DÉTAIL
+### ============================================================
+
+GET {{baseUrl}}/api/requetes/{{requeteId}}
+Authorization: Bearer {{loginEtudiantFinal.response.body.token}}
+
+
+### ============================================================
+### 6. WORKFLOW — VALIDER_SCOLARITE (scolarité)
+### ============================================================
+### ✅ Attendu : 200 OK
+
+POST {{baseUrl}}/api/requetes/{{requeteId}}/actions
+Authorization: Bearer {{loginScolarite.response.body.token}}
+Content-Type: application/json
+
+{
+  "action": "VALIDER_SCOLARITE",
+  "commentaire": "Dossier complet"
+}
+
+
+### ============================================================
+### 7. TEST RÔLE — étudiant tente une action scolarité
+### ============================================================
+### ⚠️ Attendu : 403 Forbidden (Spring Security) OU 400 (service)
+
+POST {{baseUrl}}/api/requetes/{{requeteId}}/actions
+Authorization: Bearer {{loginEtudiantFinal.response.body.token}}
+Content-Type: application/json
+
+{
+  "action": "TRANSMETTRE_INFORMATIQUE"
+}
+
+
+### ============================================================
+### 8. WORKFLOW — TRANSMETTRE_INFORMATIQUE
+### ============================================================
+
+POST {{baseUrl}}/api/requetes/{{requeteId}}/actions
+Authorization: Bearer {{loginScolarite.response.body.token}}
+Content-Type: application/json
+
+{
+  "action": "TRANSMETTRE_INFORMATIQUE"
+}
+
+
+### ============================================================
+### 9. WORKFLOW — DEMARRER_TRAITEMENT_INFO (cellule info)
+### ============================================================
+
+POST {{baseUrl}}/api/requetes/{{requeteId}}/actions
+Authorization: Bearer {{loginInfo.response.body.token}}
+Content-Type: application/json
+
+{
+  "action": "DEMARRER_TRAITEMENT_INFO"
+}
+
+
+### ============================================================
+### 10. WORKFLOW — TERMINER_TRAITEMENT_INFO (cellule info)
+### ============================================================
+
+POST {{baseUrl}}/api/requetes/{{requeteId}}/actions
+Authorization: Bearer {{loginInfo.response.body.token}}
+Content-Type: application/json
+
+{
+  "action": "TERMINER_TRAITEMENT_INFO",
+  "commentaire": "PDF généré"
+}
+
+
+### ============================================================
+### 11. WORKFLOW — MARQUER_PRETE
+### ============================================================
+
+POST {{baseUrl}}/api/requetes/{{requeteId}}/actions
+Authorization: Bearer {{loginScolarite.response.body.token}}
+Content-Type: application/json
+
+{
+  "action": "MARQUER_PRETE"
+}
+
+
+### ============================================================
+### 12. WORKFLOW — CONFIRMER_RETRAIT
+### ============================================================
+
+POST {{baseUrl}}/api/requetes/{{requeteId}}/actions
+Authorization: Bearer {{loginScolarite.response.body.token}}
+Content-Type: application/json
+
+{
+  "action": "CONFIRMER_RETRAIT"
+}
+
+
+### ============================================================
+### 13. NOTIFICATIONS ÉTUDIANT
+### ============================================================
+
+GET {{baseUrl}}/api/notifications
+Authorization: Bearer {{loginEtudiantFinal.response.body.token}}
+
+
+### ============================================================
+### 14. DASHBOARD (scolarité)
+### ============================================================
+
+GET {{baseUrl}}/api/requetes/dashboard?page=0&size=20
+Authorization: Bearer {{loginScolarite.response.body.token}}
+
+
+### ============================================================
+### 15. TEST ACCÈS — étudiant tente d'accéder au dashboard
+### ============================================================
+### ⚠️ Attendu : 403 Forbidden
+
+GET {{baseUrl}}/api/requetes/dashboard
+Authorization: Bearer {{loginEtudiantFinal.response.body.token}}
+
+
+### ============================================================
+### 16. STATS
+### ============================================================
+
+GET {{baseUrl}}/api/requetes/stats
+Authorization: Bearer {{loginScolarite.response.body.token}}
+
+
+### ============================================================
+### 17. UPLOAD DOCUMENT
+### ============================================================
+
+POST {{baseUrl}}/api/documents/upload?requeteId={{requeteId}}&additionnel=false
+Authorization: Bearer {{loginEtudiantFinal.response.body.token}}
+Content-Type: multipart/form-data; boundary=----Boundary123
+
+------Boundary123
+Content-Disposition: form-data; name="file"; filename="cni.pdf"
+Content-Type: application/pdf
+
+< ./cni.pdf
+------Boundary123--
+
+
+### ============================================================
+### 18. IMPORT CSV (ADMIN uniquement)
+### ============================================================
+
+POST {{baseUrl}}/api/admin/etudiants/import
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: multipart/form-data; boundary=----Boundary456
+
+------Boundary456
+Content-Disposition: form-data; name="file"; filename="etudiants-test.csv"
+Content-Type: text/csv
+
+< ./etudiants-test.csv
+------Boundary456--

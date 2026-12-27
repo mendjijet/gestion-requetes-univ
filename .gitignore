@@ -1,0 +1,23 @@
+# Dépôt multi-projets
+.idea/
+.vscode/
+*.log
+.DS_Store
+Thumbs.db
+
+# Backend
+requete-back/target/
+requete-back/uploads/
+requete-back/logs/
+requete-back/src/main/resources/application.yml
+requete-back/src/main/resources/application-prod.yml
+
+# Frontend
+requete-front/.env
+requete-front/http-client.env.json
+requete-front/http/*.pdf
+requete-front/http/*.csv
+
+# Backup SQL local
+backups/
+*.sql.bak

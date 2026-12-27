@@ -1,0 +1,63 @@
+# ============================================================
+# Maven / Build
+# ============================================================
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# ============================================================
+# IDE
+# ============================================================
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+
+# ============================================================
+# Logs
+# ============================================================
+*.log
+logs/
+log/
+
+# ============================================================
+# Config sensible — NE JAMAIS COMMITTER
+# ============================================================
+src/main/resources/application.yml
+src/main/resources/application-prod.yml
+src/main/resources/application-local.yml
+src/main/resources/application-*.yml
+!src/main/resources/application.yml.example
+!src/main/resources/application-prod.yml.example
+
+# ============================================================
+# Uploads / Fichiers utilisateurs
+# ============================================================
+uploads/
+*.pdf
+*.jpg
+*.jpeg
+*.png
+
+# ============================================================
+# OS
+# ============================================================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ============================================================
+# Divers
+# ============================================================
+*.class
+*.jar
+*.war
+*.ear
+!*/maven-wrapper.jar
+.env
+.env.*
